@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handbuch der Verwandlung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+<style>
+/* VOICE: alt, verstaubt, leicht unheimlich – ein Zauberbuch, das schon ein Feuer überlebt hat.
+   IDEA: ein echtes Buch auf einem Pult im Kerzenlicht; Doppelseiten, die man mit der Ecke umblättert.
+   PICTURE: abgewetzter grüner Ledereinband mit der Teekannen-Schildkröte; vergilbtes, fleckiges Papier mit angesengten Ecken.
+   COLOUR and TYPE: Pergament, Rost-Rot (Rubrik), mattes Gold, verkohltes Braun; IM Fell English für Titel, EB Garamond für Text.
+   LAYOUT: Buch füllt den Bildschirm ohne Scrollen; schmale Leiste oben (Sprungziele) und unten (Blättern). */
+:root{--fs:15px;--paper:#e8d6a8;--ink:#2b1d0e;--rub:#7a1f12;--gold:#b08a3c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse 70% 60% at 50% 45%,#3b2a17 0%,#1c130a 55%,#080503 100%);color:#e9d9b0;font:16px/1.5 "EB Garamond",Georgia,serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;color:inherit}
+button *{pointer-events:none}
+:focus-visible{outline:2px solid #e9c46a;outline-offset:2px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<style>
+.bar{position:fixed;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 max(2vw,10px);z-index:30}
+.bar.top{top:0}.bar.bot{bottom:0}
+.brand{font:22px "IM Fell English",serif;color:#e2c77e;background:none;border:0;padding:6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav{display:flex;gap:6px;flex:none}
+.chip{background:rgba(226,199,126,.08);border:1px solid rgba(226,199,126,.35);border-radius:999px;padding:7px 14px;min-height:40px;color:#e2c77e;font-size:16px;transition:background .2s}
+.chip:hover,.chip[aria-current=true]{background:rgba(226,199,126,.22)}
+.bar.bot{justify-content:center}
+.pager{display:flex;align-items:center;gap:14px}
+.arrow{width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;font:28px/1 "IM Fell English",serif;display:grid;place-items:center;padding-bottom:4px}
+.arrow:hover{box-shadow:0 0 14px rgba(241,215,138,.45)}
+.resume{margin-top:3px;background:rgba(226,199,126,.18);border:1px solid rgba(226,199,126,.5);border-radius:999px;padding:2px 12px;color:#f1d98e;font:italic 14px "EB Garamond",serif}
+@media(min-width:1000px){.bar.bot{left:284px}}
+.ind{font:italic 16px "EB Garamond",serif;color:#cdb886;text-align:center;min-width:150px}
+.ind small{display:block;font-size:12.5px;opacity:.7;font-style:normal}
+@media(max-width:600px){.brand{font-size:18px}.chip{padding:6px 11px;font-size:15px}.ind small{display:none}}
+@media(max-width:430px){.brand{display:none}.nav{flex:1;justify-content:space-between}}
+#stage{position:fixed;left:0;right:0;top:52px;bottom:52px;display:grid;place-items:center}
+#host{position:relative;transition:transform .9s cubic-bezier(.5,0,.2,1);filter:drop-shadow(0 26px 30px rgba(0,0,0,.65))}
+#host.shiftL{transform:translateX(calc(var(--w) * -.5))}#host.shiftR{transform:translateX(calc(var(--w) * .5))}
+#loading{font:italic 20px "IM Fell English",serif;color:#cdb886;animation:breathe 1.6s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.4}}
+/* page-flip Grundstil */
+.stf__parent{position:relative;display:block;box-sizing:border-box;transform:translateZ(0);touch-action:pan-y}
+.stf__wrapper{position:relative;width:100%;box-sizing:border-box}
+.stf__parent canvas{position:absolute;width:100%;height:100%;left:0;top:0}
+.stf__block{position:absolute;width:100%;height:100%;box-sizing:border-box;perspective:2000px}
+.stf__item{display:none;position:absolute;transform-style:preserve-3d}
+.stf__outerShadow,.stf__innerShadow,.stf__hardShadow,.stf__hardInnerShadow{position:absolute;left:0;top:0}
+</style>
+<header class="bar top">
+  <button class="brand" data-to="titel">Handbuch der Verwandlung</button>
+  <button class="chip" id="sideBtn" aria-controls="side" aria-expanded="false">Wegweiser</button>
+</header>
+<aside id="side" aria-label="Wegweiser"><div class="rod"></div><div class="sp"><div class="sh">Wegweiser</div><div class="orn"><svg viewBox="0 0 24 24"><path d="M12 0l2 10 10 2-10 2-2 10-2-10L0 12l10-2z" fill="currentColor"/></svg></div><nav id="sideNav"></nav></div><div class="rod"></div></aside>
+<div id="veil"></div>
+<main id="stage"><div id="loading">Das Buch erwacht …</div><div id="host" hidden></div></main>
+<footer class="bar bot">
+  <div class="pager"><button class="chip arrow" data-act="prev" aria-label="Zurückblättern">‹</button><div class="ind" id="ind" aria-live="polite">Einband<small>Ecke ziehen oder auf eine Seite klicken</small></div><button class="chip arrow" data-act="next" aria-label="Weiterblättern">›</button></div>
+</footer>
+
+<style>
+.pg{background:transparent}
+.sheet{position:absolute;inset:0;display:flex;flex-direction:column;font-size:var(--fs);color:var(--ink);overflow:hidden}
+.paper{padding:7.5% 9.5% 5.5%;
+ background:
+  var(--burnbg,linear-gradient(transparent,transparent)),
+  var(--ring,linear-gradient(transparent,transparent)),
+  radial-gradient(circle at var(--fx1) var(--fy1),rgba(130,70,20,.4),transparent .5%),
+  radial-gradient(circle at var(--fx2) var(--fy2),rgba(130,70,20,.32),transparent .7%),
+  radial-gradient(circle at var(--sx) var(--sy),rgba(120,70,20,.22),rgba(120,70,20,.08) 9%,transparent 16%),
+  radial-gradient(ellipse at var(--tx) var(--ty),rgba(95,55,15,.16),transparent 30%),
+  linear-gradient(var(--gdir),rgba(70,40,10,.42),rgba(70,40,10,.1) 5%,transparent 11%),
+  linear-gradient(var(--odir),rgba(85,45,10,.38),transparent 7%),
+  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .28  0 0 0 0 .08  0 0 0 -1.4 .9'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>"),
+  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .18  0 0 0 0 .05  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+  linear-gradient(160deg,#efdfb4,#e3cc96 55%,#d8bd80);
+ background-size:auto,auto,auto,auto,auto,auto,auto,auto,100% 100%,220px 220px,auto;
+ box-shadow:inset 0 0 3.2em rgba(110,58,14,.62),inset 0 0 .5em rgba(70,35,8,.6)}
+.run{font:.74em/1 "IM Fell English SC",serif;letter-spacing:.1em;text-align:center;color:#7a5a30;border-bottom:1px solid rgba(110,70,25,.35);padding-bottom:.55em;margin-bottom:1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.body{flex:1;overflow:hidden;min-height:0}
+.foot{text-align:center;font:.85em/1 "IM Fell English",serif;color:#6b4a22;padding-top:.7em}
+.foot::before,.foot::after{content:" ~ ";color:var(--gold)}
+.kick{text-align:center;font:.8em/1.2 "IM Fell English SC",serif;letter-spacing:.14em;color:var(--rub);margin-top:.4em}
+.sheet h2{font:400 2.1em/1.05 "IM Fell English",serif;text-align:center;color:#3a2410;margin:.18em 0 .1em;text-wrap:balance}
+.orn{display:flex;align-items:center;justify-content:center;gap:.6em;color:var(--gold);margin:.25em 0 .8em}
+.orn::before,.orn::after{content:"";width:3.2em;height:1px;background:currentColor;opacity:.7}
+.orn svg{width:.85em;height:.85em}
+.sheet .lead{text-indent:0}.lead{font-style:italic;font-size:1.05em;line-height:1.38;color:#4d3518;text-align:center;margin:0 0 .9em}
+.sheet h3{font:400 1.28em/1.15 "IM Fell English",serif;color:var(--rub);margin:.75em 0 .3em}
+.sheet p{margin:0;text-align:justify;hyphens:auto;-webkit-hyphens:auto;line-height:1.42;text-indent:1.3em}
+.sheet h3+p,.sheet .lead+p,.sheet p.cont,.sheet .fig+h3+p{text-indent:0}
+.sheet p.split{text-align-last:justify}
+.sheet p.drop::first-letter{float:left;font:3.3em/.82 "IM Fell English",serif;color:var(--rub);padding:.06em .1em 0 0}
+.fig{height:8.5em;text-align:center;margin:.1em 0 .4em}.fig img{height:100%;filter:sepia(.35) saturate(.8) drop-shadow(0 .4em .5em rgba(80,45,10,.3))}
+.note{margin:.9em 0 0;padding:.55em .8em .6em;border:1px solid rgba(110,70,25,.45);outline:1px solid rgba(110,70,25,.2);outline-offset:3px;background:rgba(150,100,35,.08)}
+.note b{font:400 1.08em "IM Fell English",serif;color:var(--rub)}
+.note p{text-indent:0;font-style:italic;color:#4a3418;margin-top:.2em}
+.ref{background:none;border:0;padding:0 .15em;margin-left:.3em;color:#7a4f20;font:italic .95em "EB Garamond",serif;border-bottom:1px dotted #7a4f20}
+.ref:hover{color:var(--rub)}
+.spl{background:none;border:0;padding:0;font:italic 1em "EB Garamond",serif;color:var(--rub);border-bottom:1px dotted var(--rub);text-indent:0}
+.spl:hover{text-shadow:0 0 .5em rgba(220,160,40,.9)}
+.lbl{font:.78em "IM Fell English SC",serif;letter-spacing:.12em;color:var(--rub);margin:.9em 0 .2em}
+.toc{display:flex;width:100%;align-items:baseline;gap:.6em;background:none;border:0;padding:.22em .2em;text-align:left;font-size:1em;color:var(--ink);border-radius:4px}
+.toc:hover{background:rgba(140,90,30,.14)}
+.toc .rn{width:2.2em;flex:none;color:var(--rub);font-style:italic}
+.toc .d{flex:1;border-bottom:1px dotted rgba(110,70,25,.55);transform:translateY(-.3em)}
+.card{position:relative;border:3px double rgba(110,70,25,.55);padding:.6em .85em .7em;margin:0 0 .75em;background:rgba(255,240,200,.18);transition:transform .5s,filter .6s,opacity .6s}
+.card h4{margin:0;font:400 1.6em/1 "IM Fell English",serif;color:#3a2410}
+.card .kind{font-style:italic;color:#7a4f20;margin:.15em 0 .35em}
+.card p{text-indent:0;font-size:.96em}
+.card p+p{margin-top:.3em}
+.cast{margin-top:.5em;background:var(--rub);color:#f3e2b5;border:0;border-radius:2em;padding:.35em 1em;min-height:2.3em;font:1em "IM Fell English",serif}
+.cast:hover{background:#9a2a18;box-shadow:0 0 .8em rgba(230,170,60,.7)}
+.card.engorgio{transform:scale(1.07)}.card.reducio{transform:scale(.85)}.card.evanesco{opacity:.05;filter:blur(3px)}
+.card.duro{filter:grayscale(1) contrast(1.15) brightness(.85)}.card.vera{animation:spin 1s ease-in-out}.card.repar{animation:wob .8s}
+@keyframes spin{50%{transform:rotateY(180deg) scale(.8)}}@keyframes wob{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+.ghost{position:absolute;inset:0;border:1px dashed var(--rub);pointer-events:none;animation:ghost 1.6s ease-out forwards}
+@keyframes ghost{to{transform:translate(1em,1em);opacity:0}}
+.rl{font:400 1.45em/1 "IM Fell English",serif;color:var(--rub);margin:.45em 0 .1em}
+.re{display:flex;justify-content:space-between;gap:.5em;border-bottom:1px dotted rgba(110,70,25,.4);padding:.08em 0}
+.re .ref{margin:0}
+.probe{visibility:hidden}
+</style>
+
+<style>
+.leather{padding:9% 10%;align-items:center;justify-content:center;text-align:center;color:#dcc07a;
+ background:
+  var(--burnbg,linear-gradient(transparent,transparent)),
+  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><filter id='l'><feTurbulence type='fractalNoise' baseFrequency='.045' numOctaves='4' seed='9'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.7 .45'/></filter><rect width='100%' height='100%' filter='url(%23l)'/></svg>"),
+  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .8  0 0 0 0 .7  0 0 0 0 .5  0 0 0 .18 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"),
+  radial-gradient(ellipse at 42% 35%,#3f5a3a,#24361f 55%,#141d10);
+ background-size:auto,100% 100%,200px 200px,auto;
+ box-shadow:inset 0 0 3.5em rgba(0,0,0,.85),inset 0 0 .6em #000,inset -.6em 0 1em rgba(0,0,0,.5)}
+.leather .frame{position:absolute;inset:5.5%;border:2px solid rgba(190,150,70,.55);outline:1px solid rgba(190,150,70,.35);outline-offset:-8px;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse at 70% 80%,transparent 8%,#000 30%);mask-image:radial-gradient(ellipse at 70% 80%,transparent 8%,#000 30%)}
+.leather .cn{position:absolute;width:1.6em;height:1.6em;color:rgba(200,160,80,.75)}
+.gilt{background:linear-gradient(100deg,#8a6a2a,#e9cf86 30%,#a8843a 50%,#f2dc9a 65%,#8a6a2a);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 9s linear infinite;filter:drop-shadow(0 1px 0 rgba(0,0,0,.7))}
+@keyframes shine{to{background-position:-250% 0}}
+.leather small{font:.85em "IM Fell English SC",serif;letter-spacing:.14em;color:#c9ad6a;opacity:.85}
+.leather h1{font:400 2.3em/1 "IM Fell English",serif;margin:.4em 0 .1em}
+.leather h1 b{display:block;font-weight:400;font-size:1.45em;margin-top:.05em}
+.leather em{font:italic 1em/1.3 "IM Fell English",serif;color:#cdb070}
+.medal{width:72%;aspect-ratio:1.5;margin:.9em 0 .7em;border-radius:50%;display:grid;place-items:center;background:radial-gradient(ellipse,#e8d6a8 0%,#cdb27a 62%,#6d5326 66%,#c9a24a 68%,#3a2b12 71%,transparent 73%);box-shadow:0 0 1.5em rgba(0,0,0,.5)}
+.medal img{width:78%;filter:sepia(.35) saturate(.85);animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-4%) rotate(-1deg)}}
+.leather .sub{font-size:.95em;color:#cdb070;line-height:1.35}
+.hint{margin-top:1em;font:italic .9em "IM Fell English",serif;color:#f1d98e;animation:breathe 2.4s ease-in-out infinite}
+.marble{background:
+  radial-gradient(ellipse 30% 18% at 20% 30%,rgba(190,150,70,.35),transparent 70%),
+  radial-gradient(ellipse 40% 22% at 75% 60%,rgba(120,40,25,.45),transparent 70%),
+  radial-gradient(ellipse 35% 25% at 40% 85%,rgba(190,150,70,.25),transparent 70%),
+  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='500' height='500'><filter id='v'><feTurbulence type='turbulence' baseFrequency='.012 .03' numOctaves='5' seed='3'/><feColorMatrix values='0 0 0 0 .75  0 0 0 0 .62  0 0 0 0 .35  0 0 0 -1.6 .75'/></filter><rect width='100%' height='100%' filter='url(%23v)'/></svg>"),
+  linear-gradient(135deg,#1c3328,#0f1c15);
+  background-size:auto,auto,auto,100% 100%,auto;
+  box-shadow:inset 0 0 2.5em rgba(0,0,0,.7);align-items:center;justify-content:center}
+.plate{width:62%;padding:1.2em 1em;text-align:center;color:#3a2410;background:linear-gradient(160deg,#efdfb4,#d9c08a);border:3px double #6b4a22;box-shadow:0 .4em 1em rgba(0,0,0,.5);transform:rotate(-1.5deg)}
+.plate i{display:block;font:italic 1.5em "IM Fell English",serif;color:var(--rub)}
+.plate span{font:.85em "IM Fell English SC",serif;letter-spacing:.1em}
+.tp{align-items:center;justify-content:center;text-align:center}
+.tp small{font:.8em "IM Fell English SC",serif;letter-spacing:.16em;color:#6b4a22}
+.tp h1{font:400 2.2em/1 "IM Fell English",serif;color:#3a2410;margin:.5em 0 .1em}
+.tp h1 b{display:block;font-weight:400;font-size:1.5em;color:var(--rub)}
+.tp em{font:italic 1.05em "IM Fell English",serif;color:#4d3518}
+.tp .fig{height:11em;margin:1.2em 0}
+.tp p{text-indent:0;text-align:center}
+.blank{align-items:center;justify-content:center;color:rgba(110,70,25,.5);font:italic 1em "IM Fell English",serif}
+</style>
+
+
+<style>
+.vig{height:6.2em;text-align:center;margin:.1em 0 .5em}.vig svg{height:100%;max-width:100%}
+.scrib{font:500 1.25em/1.12 "Caveat",cursive;color:#1f3b6e;margin:.6em .4em .55em;padding-left:1.5em;position:relative;transform:rotate(-1.4deg)}
+.scrib.r{transform:rotate(1.1deg);margin-left:1.4em}
+.scrib::before{content:"";position:absolute;left:0;top:.15em;width:1.15em;height:.9em;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'><path d='M2 12C8 4 14 4 20 9M15 4l5 5-6 3' fill='none' stroke='%231f3b6e' stroke-width='2' stroke-linecap='round'/></svg>") no-repeat center/contain}
+.scrib i{font-style:normal;opacity:.75;white-space:nowrap}
+.card .stage{position:relative;height:7.4em;margin:0 0 .35em;border-bottom:1px dotted rgba(110,70,25,.45)}
+.card .stage svg{width:100%;height:100%;overflow:visible}
+.cap{display:inline-block;margin-left:.7em;vertical-align:middle;font:500 1.25em/1 "Caveat",cursive;color:#1f3b6e;opacity:0;transform:rotate(-3deg);transition:opacity .5s}
+.card.on .cap{opacity:1;transition-delay:1s}
+.card.on{box-shadow:0 0 1.4em rgba(233,196,106,.55)}
+.card .b{opacity:0}.card.on .b{animation:fly 2.4s cubic-bezier(.2,.7,.3,1) var(--d) forwards}
+@keyframes fly{0%{opacity:0;transform:translate(0,0) scale(.2)}12%{opacity:1}100%{opacity:1;transform:translate(var(--dx),var(--dy)) scale(1)}}
+.card .w{transform-box:fill-box;transform-origin:center;animation:flap .2s ease-in-out infinite alternate}@keyframes flap{to{transform:scaleY(-.5)}}
+.card .tip{transform-box:fill-box;transform-origin:center}.card.on .tip{animation:tipg .5s ease-in-out 3}@keyframes tipg{50%{transform:scale(2.2) rotate(45deg)}}
+.card .tap{transform-box:fill-box;transform-origin:50% 0;animation:sway 2.6s ease-in-out infinite}@keyframes sway{50%{transform:skewX(4deg)}}
+.card .tap .f1,.card .tap .f2,.card .tap .f3{transition:fill 1.2s,stroke 1.2s}
+.card.on .tap{animation:none}.card.on .tap .f1{fill:#8a877f}.card.on .tap .f2{stroke:#b5b1a7}.card.on .tap .f3{fill:#b5b1a7}
+.card .crack{opacity:0;transition:opacity .6s}.card.on .crack{opacity:1;transition-delay:.9s}
+.card .pk{transform-box:fill-box;transform-origin:50% 100%;transform:scale(.55);transition:transform 1.1s cubic-bezier(.3,1.7,.5,1)}.card.on .pk{transform:scale(1.35)}
+.card .bt{transform-box:fill-box;transform-origin:center;transition:transform 1.3s cubic-bezier(.5,0,.3,1)}.card.on .bt{transform:translate(90px,1px) scale(.26)}
+.card .cup1{transition:opacity 1s,transform 1s}.card.on .cup1{opacity:0;transform:translateY(-18px)}
+.card .ring{opacity:0;transition:opacity .8s}.card.on .ring{opacity:1;transition-delay:.6s}
+.card .c1,.card .c2{transition:transform 1s cubic-bezier(.3,1.4,.5,1)}.card.on .c1{transform:translateX(-34px)}.card.on .c2{transform:translateX(34px)}
+.card .st{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .9s var(--d,0s)}.card.on .st{stroke-dashoffset:0}
+.card .bl{transform:scale(0);transition:transform .7s cubic-bezier(.3,1.7,.5,1) var(--d)}.card.on .bl{transform:scale(1)}
+.card .btn{transform-box:fill-box;transform-origin:center;transition:opacity .6s,transform .6s}.card.on .btn{opacity:0;transform:scale(.6)}
+.card .ant{transform-box:fill-box;transform-origin:50% 100%;animation:wig .9s ease-in-out infinite alternate}@keyframes wig{to{transform:rotate(7deg)}}
+.card .bug{opacity:0;transition:opacity .6s,transform 2s}.card.on .bug{opacity:1;transform:translateX(42px);transition-delay:.5s,.9s}
+.card .mouse,.card .gob{transform-box:fill-box;transform-origin:center;transition:transform .5s,opacity .5s}
+.card .gob{transform:scaleX(0);opacity:0}.card.on .mouse{transform:scaleX(0);opacity:0}.card.on .gob{transform:none;opacity:1;transition-delay:.45s}
+.cast.undo{background:#3a2410}
+</style>
+
+<style>
+#side{position:fixed;left:14px;top:62px;bottom:62px;width:258px;z-index:26;display:flex;flex-direction:column;transition:transform .5s cubic-bezier(.5,0,.2,1);filter:drop-shadow(0 14px 18px rgba(0,0,0,.6))}
+.rod{position:relative;height:16px;margin:0 -10px;border-radius:8px;background:linear-gradient(#8a5a2c,#4a2a12 55%,#24130a);z-index:1}
+.rod::before,.rod::after{content:"";position:absolute;top:-3px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f1d78a,#a8843a 55%,#5a4218)}
+.rod::before{left:-12px}.rod::after{right:-12px}
+.sp{flex:1;overflow-y:auto;padding:14px 16px 16px;margin:-4px 0;color:var(--ink);scrollbar-width:thin;scrollbar-color:#a8843a transparent;
+ background:radial-gradient(ellipse at 30% 20%,rgba(255,250,230,.35),transparent 60%),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .18  0 0 0 0 .05  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),linear-gradient(170deg,#efdfb4,#dcc38a);
+ box-shadow:inset 0 0 2em rgba(110,58,14,.55),inset 0 8px 10px -6px rgba(0,0,0,.5),inset 0 -8px 10px -6px rgba(0,0,0,.5)}
+.sh{font:26px/1 "IM Fell English",serif;text-align:center;color:#3a2410;margin-top:4px}
+.sp .orn{margin:.4em 0 .2em;font-size:15px}
+.sg{font:12.5px "IM Fell English SC",serif;letter-spacing:.12em;color:var(--rub);margin:9px 0 2px}.sgrid{display:grid;grid-template-columns:1fr 1fr;column-gap:4px}
+.si{display:flex;align-items:baseline;gap:6px;width:100%;text-align:left;background:none;border:0;padding:3px 6px;min-height:26px;font-size:14.5px;line-height:1.15;color:var(--ink);border-radius:3px;transition:background .2s,padding .2s}
+.si .rn{width:1.9em;flex:none;color:var(--rub);font-style:italic}
+.si svg{width:11px;height:11px;flex:none;color:var(--gold);transform:translateY(1px)}
+.si:hover{background:rgba(140,90,30,.16);padding-left:10px}
+.si:hover svg{color:#e9a92a;filter:drop-shadow(0 0 3px #f1d78a)}
+.si[aria-current=true]{background:rgba(122,31,18,.12);box-shadow:inset 3px 0 0 var(--rub)}
+#sideBtn{display:none}
+#veil{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:25;opacity:0;pointer-events:none;transition:opacity .4s}
+@media(min-width:1000px){#stage{left:284px}}
+@media(max-width:999px){#side{transform:translateX(-120%);top:58px;bottom:58px}#side.open{transform:none}#veil.show{opacity:1;pointer-events:auto}#sideBtn{display:inline-block}}
+</style>
+
+<div id="measure" aria-hidden="true" style="position:fixed;left:-99999px;top:0;visibility:hidden"><div class="sheet paper" style="position:relative"><div class="run">x</div><div class="body" id="mbody"></div><div class="foot">0</div></div></div>
+
+<script src="page-flip.js"></script>
+<script>
+{
+const R=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+const SECT={g:'Die ersten Grundlagen',s:'Gestalt und Grenze',h:'Die höheren Künste',m:'Die menschliche Gestalt'};
+const CH=[
+{t:'Von der Magie zur Verwandlung',toc:'Magie und Verwandlung',s:'g',art:'feder',lead:'Auf dem Pult liegt eine Schreibfeder. Einen Augenblick später ist aus dem Kiel die Mulde eines silbernen Löffels geworden – am anderen Ende kräuseln sich noch die Härchen der Feder. Ist der Zauber gelungen?',
+sec:[['Die magische Begabung',['Bei magisch begabten Kindern zeigt sich die erste Zauberei oft in einem Augenblick des Schreckens oder der Freude – mitunter wachsen über Nacht die Haare. Erst mit Übung lässt sich eine Wirkung bewusst wählen und wiederholen. Der Zauberstab hilft, die Magie zu lenken. Vorher lohnt ein genauer Blick aufs Ziel: Wie tief ist die Mulde eines Teelöffels, wo beginnt der Griff?']],
+['Gestalt und Gebrauch',['Verwandlung ändert durch Magie die Gestalt oder Beschaffenheit einer Sache oder eines Lebewesens. Ob der Federlöffel gelungen ist, hängt vom Ziel ab: Sollte er ganz aus Silber sein, ist die Arbeit erst halb getan. War ein Federgriff gewünscht, fehlt nur noch die Probe an der Zuckerdose.','Zur höheren Verwandlung gehören auch das Verschwindenlassen und die Beschwörung. Dort lautet die Frage: Was war vor dem Zauber da, und was ist danach an derselben Stelle?']]],
+tip:['Vorher genau anschauen, was man eigentlich will! Mein erster Löffel hatte gar keinen Griff.','Tilda'],
+note:['Die Grenze der Verwandlung',6,'Ein absichtlich erhaltener Federgriff ist eine Teilverwandlung. Entscheidend ist, welche Stelle sich verändern sollte.']},
+{t:'Das Nadelöhr',toc:'Die Nadel und die Fadenprobe',s:'g',art:'nadel',lead:'Ein silbern glänzendes Streichholz sieht von Weitem wie eine Nadel aus. Der Faden, der durch das Öhr soll, lässt sich weniger leicht täuschen.',
+sec:[['Die Vorstellung vom Ziel',['Ein genaues inneres Bild umfasst auch, was das Auge nicht sieht: Eine Nähnadel ist fest genug, um Stoff zu durchdringen, und glatt genug, um den Faden zu schonen. Wo das Streichholz seinen Zündkopf hat, braucht die Nadel ein Öhr mit glattem Rand. Auch Duro hilft hier nicht – heraus käme nur ein Streichholz aus Stein.']],
+['Die Probe mit dem Faden',['Ein schwarzer Punkt kann wie ein Öhr aussehen; erst das Einfädeln zeigt, ob es durchgängig ist. Ein Stich durch einen Stoffrest verrät, ob sich die Nadel noch wie Holz biegt. Reißt der Faden, lohnt ein Blick auf den Rand des Öhrs – oft steht dort ein winziger Grat. Wer dann nur die Spitze verbessert, arbeitet am falschen Ende.']]],
+tip:['Immer einen Faden in der Tasche haben – damit wird JEDE Nadel geprüft!','Lennart'],
+note:['Aus der Werkstatt',7,'Ein sauberer Stich prüft mehrere Eigenschaften zugleich. Bleibt er aus, werden Öhr, Oberfläche und Festigkeit einzeln geprüft.']},
+{t:'Die Kanne mit vier Füßen',toc:'Belebte und unbelebte Gestalt',s:'g',img:1,lead:'Die Schildkröte auf dem Einband ist recht munter. Mit dem Deckel auf dem Rücken und dem Henkel über dem Schwanz gehört sie trotzdem in jede Sammlung missglückter Verwandlungen.',
+sec:[['Vom Gegenstand zum Tier',['Der runde Kannenleib erinnert an einen Panzer – und verleitet dazu, das Blumenmuster gleich mit zu übernehmen. Ein Porzellandeckel mit Goldknauf verrät die Herkunft am deutlichsten. Ein sicheres Urteil erlaubt erst das Zusammenspiel von Körperbau, eigener Reaktion und Beweglichkeit: Auch eine Kanne kann per Bewegungszauber spazieren, und eine echte Schildkröte sitzt oft lange still.']],
+['Vom Tier zum Gegenstand',['Umgekehrt kann ein aus einem Käfer verwandelter Knopf perfekt ins Knopfloch passen und unten noch zwei Fühler bewegen. Bei einer Maus, die zur Dose werden sollte, verrät manchmal erst ein leises Piepsen den Fehler. Zeigt ein Stück Anzeichen von Leben, bleibt es unbenutzt und kommt in die Obhut einer mit Rückverwandlungen vertrauten Lehrkraft.']]],
+tip:['Unsere Kanne hat beim Eingießen gefaucht. Erst Leben prüfen, dann Tee kochen!','Rosa'],
+note:['Ein ähnlicher Fall',15,'Ein Trinkkelch mit Fell am Fuß zeigt denselben Fehler wie der Knopf mit den Fühlern. Die Formel für den Kelch heißt Vera Verto.']},
+{t:'Wo die Verwandlung endet',toc:'Teilverwandlung und Austausch',s:'s',art:'siegel',lead:'Ein Holzlöffel mit silbernem Griff kann eine ausgezeichnete Arbeit sein – oder eine halbe, wenn der ganze Löffel aus Silber sein sollte.',
+sec:[['Ein Teil erhält eine neue Gestalt',['Bei einer Teilverwandlung ist die Grenze selbst Teil der Aufgabe: Soll nur der Griff silbern werden, muss das Holz an einer bestimmten Stelle enden. Ein vorher umgebundener Faden macht den Übergang leichter prüfbar. Auch die Größe lässt sich allein ändern: Ist ein Knopf durch Engorgio zu groß geworden, verkleinert ihn Reducio wieder – eine falsche Zahl von Löchern aber bleibt.']],
+['Zwei Merkmale wechseln den Platz',['Ein rotes Wachssiegel trägt eine Eule, ein grünes einen Dachs. Nach dem Tausch trägt das rote den Dachs und das grüne die Eule; zwei Dachse deuten auf eine versehentliche Verdopplung. Beim Wechsel der Tierart, etwa vom Perlhuhn zum Meerschweinchen, gilt der Blick dem einzelnen Tier: Unter dem Fell könnte eine Feder geblieben sein. Auch ein seltsamer Ruf verdient Beachtung, obwohl ein Laut allein wenig über die Herkunft sagt.']]],
+tip:['Der Faden-Trick klappt wirklich – die Grenze wird sauber wie mit dem Lineal.','Mats'],
+note:['Eine nützliche Gewohnheit',14,'Vor einem Austausch werden beide Seiten beschrieben. So lässt sich feststellen, ob ein Merkmal gewandert ist oder nun doppelt vorkommt.']},
+{t:'Die Rückkehr zur ersten Gestalt',toc:'Fehler und Rückverwandlung',s:'s',art:'dose',lead:'Auf dem Tisch steht eine kleine silberne Dose. Unter dem Deckel ragen zwei Schnurrhaare hervor – und als ein Schüler genauer hinsieht, zieht die Dose sie ein.',
+sec:[['Was war zuvor vorhanden?',['Schnurrhaare allein lassen mehrere Tiere zu. Eine Mitschülerin erinnert sich: Es war eine weiße Maus mit einem dunklen Fleck am linken Ohr – sie hat die Verwandlung selbst beobachtet. Die Rückverwandlung gibt einem Wesen oder Gegenstand seine ursprüngliche Gestalt zurück; gebräuchlich ist die Formel Reparifarge. Bei Tieren übernimmt das eine erfahrene Lehrkraft.']],
+['Der Wert einer genauen Beschreibung',['Ein guter Bericht hält fest, was vor dem Zauber auf dem Tisch lag, wie sich die Gestalt veränderte und welches Merkmal geblieben ist – hier die Schnurrhaare. Der Fleck am Ohr hilft, die Maus später wiederzuerkennen. Nach der Rückverwandlung braucht sie etwas Ruhe; dann zeigt sich, ob sie beide Ohren bewegt, mit den Schnurrhaaren tastet und sicher auf den Pfoten steht.']]],
+tip:['IMMER aufschreiben, was es vorher war. Sonst rät man ewig herum.','Tilda'],
+note:['Was aus der Dose wurde',15,'Ein zweiter Versuch, die Dose zu vollenden, hätte ein anderes Ziel. Mit Reparifarge soll die ursprüngliche Maus zurückkehren.']},
+{t:'Der leere Platz',toc:'Verschwinden und Unsichtbarkeit',s:'h',art:'tasse',lead:'Auf einer Untertasse steht eine Tasse mit einem Sprung in der Glasur. Jemand spricht einen Zauber – zurück bleibt nur der braune Teerand auf dem Porzellan.',
+sec:[['Was die leere Stelle verrät',['Evanesco lässt ein Ziel verschwinden. Eine nur unsichtbare Tasse steht dagegen womöglich noch da: Ein Löffel, sacht über die Untertasse geführt, stößt dann an einen Rand – das beweist allerdings nur ein Hindernis. Gleitet er frei hindurch, könnte die Tasse auch fortbewegt worden sein. Eine Tasse mit demselben Sprung im Schrank ist eine Spur; ein Zeuge, der sie dorthin gestellt hat, entscheidet die Sache.']],
+['Die Frage nach dem Verbleib',['Nach alter Lehre geht das Verschwundene ins Nichtsein und damit in alles ein – einen Ort zum Abholen gibt es also nicht. Eine Rückverwandlung setzt dagegen eine noch vorhandene Gestalt voraus. Je komplexer das Ziel, desto schwerer das Verschwinden: Darum kommt die Schnecke vor der Maus. Schon an einem Band mit Klammer lässt sich die genaue Begrenzung üben.']]],
+tip:['Verschwunden ≠ unsichtbar! Kommt in jeder Prüfung dran.','Lennart'],
+note:['Das Band und die Klammer',14,'Soll allein das Band verschwinden, bleibt die Klammer liegen. Ein Faden zwischen ihren Backen verrät, wie weit der Zauber tatsächlich reichte.']},
+{t:'Zwei Wege zu einem Strauß',toc:'Beschwörung und Verwandlung',s:'h',art:'vase',lead:'Morgens steht eine leere Vase am Fenster, mittags duftet das ganze Zimmer nach Blumen. Am Duft allein erkennt man nicht, wie sie dorthin gekommen sind.',
+sec:[['Was vor dem Zauber da war',['Mit Orchideous erscheint ein Strauß an der Spitze des Zauberstabs – eine Beschwörung, ebenso wie der kleine Vogelschwarm bei Avis. Wer dagegen ein Bündel Federn in Blumen verwandelt, beginnt mit einem Ausgangsstück: Aus den Kielen werden Stängel, aus den Federfahnen Blütenblätter. Ein Zeuge könnte diesen Wandel beschreiben.']],
+['Die Spur im Stängel',['Eine Feder hatte eine Kerbe am Kiel; nun trägt einer der Stängel eine ganz ähnliche. Als die Blumen ihre frühere Gestalt zurückerhalten, ist dort die vertraute Schreibfeder zu erkennen. Doch Spuren können täuschen: Ein mit Geminio angefertigtes Doppel trägt dieselbe Kerbe. Wer das Original verwahrt, behält es deshalb von Anfang an im Blick.']]],
+tip:['Orchideous = Blumen aus dem Nichts. Federn → Blumen = Verwandlung. Merken!','Mats'],
+note:['Vom Wert eines Zeugen',14,'Wer den Wandel vom Federkiel zum Stängel gesehen hat, kennt den Ursprung der Blume. Bei einer Beschwörung mit Orchideous genügt der Zauberstab.']},
+{t:'Das Brot auf der Tafel',toc:'Gamps Gesetz und die Nahrung',s:'h',art:'brot',lead:'Beim Festmahl in Hogwarts füllen sich die leeren Platten wie von selbst. Wer die Küche kennt, weiß, wie viel Arbeit diesem Augenblick vorausgeht.',
+sec:[['Eine der fünf Ausnahmen',['Gamps Gesetz der elementaren Transfiguration kennt fünf grundlegende Ausnahmen; eine davon betrifft die Nahrung: Aus dem Nichts lässt sich keine Mahlzeit zaubern. In den Küchen von Hogwarts kochen Hauselfen, die fertigen Speisen gelangen per Magie an ihren Platz in der Großen Halle. Der scheinbar einzige Zauber beginnt also mit Schälen, Kneten und Backen.']],
+['Was mit vorhandener Nahrung möglich ist',['Vorhandene Nahrung lässt sich verändern und vermehren. Ein einzelner Laib Brot bietet der Magie darum eine ganz andere Grundlage als ein leerer Brotkorb. Zwei gleiche Körbe auf der Tafel: Den einen füllt eine Hexe mit Orchideous mit Blumen, für den anderen beginnt die Arbeit in der Backstube mit Mehl, Wasser und Hefe.']]],
+tip:['Also: Brot vermehren geht, Brot herzaubern NICHT.','Rosa'],
+note:['Ein häufiger Fehlschluss',6,'Ein größerer Brotkorb schafft Platz für ein zweites Brot. Über die Menge seines Inhalts sagt die Größe des Korbes nichts aus.']},
+{t:'Eine einzige Augenbraue',toc:'Menschliche und ungesprochene Magie',s:'m',art:'spiegel',lead:'Ein ganzer Tisch ist leichter zu zeigen als ein einziges Haar. Bei der menschlichen Verwandlung liegt das Ziel oft so dicht neben allem anderen, dass schon eine kleine Abweichung auffällt.',
+sec:[['Die Grenze auf der eigenen Haut',['Soll die linke Augenbraue ihre Farbe wechseln, bleiben Dichte, Länge, Form und die Haut ringsum erhalten. Ein Spiegel hilft – vorher muss aber klar sein, ob „links“ aus Sicht der betrachtenden oder der abgebildeten Person gemeint ist. Eine blaue Spur auf der Stirn zeigt eine zu weite Ausdehnung, ein neuer Schnurrbart eine ganz andere Abweichung. Am besten benennt man Farbe, Körperstelle und Art der Veränderung einzeln.']],
+['Was das Schweigen verrät',['Hebt eine Hexe den Stab und wechselt lautlos ihre Haarfarbe, zaubert sie ungesprochen. Wer ohne Stab eine Formel ausspricht, zaubert dagegen stablos – zwei verschiedene Fertigkeiten. Veränderungen an der eigenen Gestalt werden unter fachkundiger Aufsicht gelernt. Zum Abschluss gehört der Vergleich mit dem Ausgangszustand, denn ein feiner Farbrand fällt kaum noch auf, wenn sich das Auge an den neuen Anblick gewöhnt hat.']]],
+tip:['Ich hatte eine Woche lang eine blaue Stirn. Spiegel benutzen!!','Rosa'],
+note:['Eine Frage der Begabung',12,'Wer die Haarfarbe schweigend ändert, mag einen stillen Zauber beherrschen. Auch eine angeborene Begabung kommt als Erklärung infrage.']},
+{t:'Das Tier am Fenster',toc:'Animagi und andere Gestaltwechsel',s:'m',art:'eule',lead:'Eine Eule klopft an die Scheibe, sobald ein bestimmter Name fällt, und kehrt am nächsten Abend zur selben Stunde zurück. In der Bibliothek geht das Gerücht um, ein Mensch lausche in Vogelgestalt.',
+sec:[['Der Animagus',['Ein Animagus hat durch anspruchsvolle Ausbildung gelernt, nach eigenem Willen eine bestimmte Tiergestalt anzunehmen und wieder zum Menschen zu werden – mit menschlichem Verstand. Seine Tiergestalt ist ihm eigen: Wer als Eule fliegt, kann nicht als Fuchs heimkehren. Die gewöhnliche Verwandlung eines Menschen in ein Tier ist etwas anderes, ebenso das Verändern eines einzelnen Körperteils.']],
+['Angeborene und geliehene Gestalt',['Ein Metamorphmagus kann sein Aussehen von Geburt an willentlich verändern. Der Vielsafttrank verleiht dagegen für begrenzte Zeit die Gestalt eines anderen Menschen – hier wirkt der Trank. Und die Eule? Am Nachbarfenster öffnete jemand beim Klang des Namens eine kleine Dose mit Futter. Eine recht einfache Erklärung.']]],
+tip:['Animagus = immer dasselbe Tier. Metamorphmagus = angeboren. Vielsaft = Trank!','Mats'],
+note:['Zur Beobachtung',5,'Ein Tier kann auf einen Namen hören, eine Figur einem Laut folgen und ein Mensch in Tiergestalt ein Wort verstehen. Dasselbe Verhalten hat mehrere mögliche Ursachen.']}
+];
+const SP=[
+['Avis','Vogelbeschwörung',9,'avis','Lässt einen Schwarm kleiner Vögel aus dem Zauberstab hervorgehen – anders als bei einer geschnitzten Vogelfigur braucht es kein Ausgangsstück, dessen Wandel man beobachten könnte.','Ein Schwarm Vögel'],
+['Duro','Verhärtungszauber',4,'duro','Verwandelt einen Gegenstand in Stein. Ein Wandbehang behält seine Falten und sein Muster – verloren geht die Biegsamkeit, die eigentlich entscheidende Eigenschaft des Stoffes.','Stoff wird zu Stein'],
+['Engorgio','Vergrößerungszauber',6,'engorgio','Lässt das Ziel wachsen: beim Kürbis im Umfang, beim Knopf im Durchmesser. Ein größerer Knopf bleibt aber ein einzelner Knopf – für ein zweites Stück braucht es eine andere Formel.','Der Kürbis wächst'],
+['Evanesco','Verschwindenszauber',8,'evanesco','Lässt das bezeichnete Ziel verschwinden. Bei einem Band mit Klammer zählt die Grenze: Hängt noch ein Faden in der Klammer, hat der Zauber nur den sichtbaren Teil erfasst.','Die Tasse verschwindet'],
+['Geminio','Verdopplungszauber',9,'geminio','Erzeugt ein Doppel: Aus einer Tasse werden zwei gleich aussehende. Welche das Original ist, bleibt offen – eine Markierung gleich nach der Verdopplung erleichtert die Zuordnung.','Aus eins mach zwei'],
+['Orchideous','Blumenbeschwörung',9,'orch','Lässt an der Spitze des Zauberstabs einen Blumenstrauß erscheinen – ideal für eine leere Vase. Anders als bei verwandelten Schreibfedern braucht es kein Ausgangsstück.','Ein Strauß erblüht'],
+['Reducio','Verkleinerungszauber',6,'reducio','Verkleinert ein Ziel und hebt Engorgio wieder auf. Ein Knopf hat die richtige Größe, wenn er durchs Knopfloch passt und hält. Ob er noch Fühler hat, ist eine andere Frage.','Passt wieder ins Knopfloch'],
+['Reparifarge','Rückverwandlung',7,'repar','Hebt eine missglückte Verwandlung auf und gibt die ursprüngliche Gestalt zurück. Beim Knopf mit Fühlern kehrt der Käfer zurück – danach gilt die Aufmerksamkeit seinem Befinden.','Der Knopf wird wieder Käfer'],
+['Vera Verto','Tierverwandlung',5,'vera','Verwandelt ein Tier in einen Trinkkelch mit gleichmäßiger Wandung, festem Fuß und glattem Rand. Fell, Schnurrhaare oder Bewegung am Fuß verraten eine unvollständige Verwandlung.','Die Maus wird zum Kelch']
+];
+const INK='#4a2e12';
+const ART={
+feder:`<svg viewBox="0 0 240 100"><g fill="none" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"><path d="M205 10C165 14 118 40 78 74C112 56 160 34 205 10Z" fill="#efe2bf"/><path d="M205 10C170 30 125 55 78 74"/><path d="M185 18l-6 10M168 26l-7 11M150 35l-7 11M133 45l-6 10M116 55l-5 8M100 63l-4 7"/><path d="M78 74L60 86"/><ellipse cx="50" cy="90" rx="17" ry="8" transform="rotate(-32 50 90)" fill="#c9cfd3"/><path d="M43 92q6-6 15-5" stroke="#fff" opacity=".8"/></g><g fill="#b08a3c"><path d="M30 60l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M220 60l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/></g></svg>`,
+nadel:`<svg viewBox="0 0 240 100"><g stroke="${INK}" stroke-width="1.4" stroke-linecap="round"><rect x="40" y="18" width="110" height="6" rx="2" fill="#d9b07a"/><circle cx="153" cy="21" r="6" fill="#8e2a1c"/><path d="M30 62L198 58Q212 61 198 64Z" fill="#c5ccd0"/><ellipse cx="196" cy="61" rx="6" ry="1.6" fill="#efe2bf"/><path d="M196 61C222 40 236 82 206 88S150 76 120 92" fill="none" stroke="#8e2a1c" stroke-width="1.6"/></g><path d="M80 40q6-6 12 0" fill="none" stroke="#b08a3c" stroke-width="1.2" stroke-dasharray="2 3"/></svg>`,
+siegel:`<svg viewBox="0 0 240 100"><g stroke="${INK}" stroke-width="1.4"><path d="M72 22q14-4 26 6t6 26-22 22-26-10 2-34z" fill="#8e2a1c"/><circle cx="76" cy="46" r="5" fill="none" stroke="#f3d9a0"/><circle cx="90" cy="46" r="5" fill="none" stroke="#f3d9a0"/><path d="M83 52l-3 6h6z" fill="#f3d9a0" stroke="none"/><path d="M152 24q16-6 26 8t2 28-26 16-18-18 16-34z" fill="#2f5a3a"/><path d="M152 42q14-10 26 2M150 50q16-8 30 4" fill="none" stroke="#f3d9a0"/><circle cx="163" cy="47" r="2" fill="#f3d9a0" stroke="none"/></g><g fill="none" stroke="#7a4f20" stroke-width="1.3" stroke-linecap="round"><path d="M108 28q15-12 32 0"/><path d="M136 24l4 4-5 2"/><path d="M140 80q-15 12-32 0"/><path d="M112 84l-4-4 5-2"/></g></svg>`,
+dose:`<svg viewBox="0 0 240 100"><defs><linearGradient id="sv" x1="0" x2="1"><stop offset="0" stop-color="#8f9496"/><stop offset=".45" stop-color="#e5e8e8"/><stop offset="1" stop-color="#7d8284"/></linearGradient></defs><g stroke="${INK}" stroke-width="1.4"><rect x="72" y="46" width="96" height="40" rx="4" fill="url(#sv)"/><rect x="66" y="36" width="108" height="12" rx="3" fill="url(#sv)"/><path d="M80 66q40 8 80 0" fill="none" opacity=".4"/></g><g stroke="${INK}" stroke-width=".9" stroke-linecap="round" fill="none"><path d="M174 44l26-8M174 46l28-2M174 48l25 5"/></g><path d="M206 30l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#b08a3c"/></svg>`,
+tasse:`<svg viewBox="0 0 240 100"><g stroke="${INK}" stroke-width="1.4"><ellipse cx="120" cy="80" rx="74" ry="14" fill="#f4ecd8"/><ellipse cx="120" cy="78" rx="48" ry="8" fill="none" opacity=".4"/><ellipse cx="120" cy="77" rx="27" ry="5.5" fill="none" stroke="#8a5222" stroke-width="2.2"/><path d="M92 74q-4-30 4-42h48q8 12 4 42" fill="none" stroke-dasharray="3 4" opacity=".55"/><path d="M148 44q18 2 10 18t-12 6" fill="none" stroke-dasharray="3 4" opacity=".55"/><path d="M172 66l40-14" stroke-width="3" stroke-linecap="round" stroke="#9aa1a4"/></g><g fill="#b08a3c"><path d="M120 12l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/><path d="M80 24l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g></svg>`,
+vase:`<svg viewBox="0 0 240 100"><g stroke="${INK}" stroke-width="1.4"><path d="M106 96q-12-16-2-30h32q10 14-2 30z" fill="#5f7a8a"/><path d="M110 70q10 4 20 0" fill="none" stroke="#e8dcc0" opacity=".6"/><g fill="none" stroke="#4d6b3a"><path d="M120 66Q112 40 98 26"/><path d="M120 66Q122 34 124 16"/><path d="M120 66Q132 42 148 30"/></g><g fill="#c9425a"><circle cx="98" cy="24" r="6"/><circle cx="148" cy="28" r="6"/></g><g fill="#e9c46a"><circle cx="124" cy="14" r="7"/></g><circle cx="98" cy="24" r="2" fill="#e9c46a"/><circle cx="148" cy="28" r="2" fill="#e9c46a"/><circle cx="124" cy="14" r="2.4" fill="#8e2a1c"/><path d="M160 92L214 60" stroke-width="1.4"/><path d="M214 60c-10 0-28 12-34 24 12-6 26-14 34-24z" fill="#efe2bf"/></g></svg>`,
+brot:`<svg viewBox="0 0 240 100"><g stroke="${INK}" stroke-width="1.4"><path d="M30 76q-4-34 46-36t50 30q-2 14-48 14T30 76z" fill="#c98c4a"/><path d="M52 52q8 8 4 20M74 48q8 10 4 24M96 52q8 8 4 20" fill="none" stroke="#7a4a1c"/><path d="M146 52h70l-10 38h-50z" fill="#d6b27a"/><path d="M146 52q35-26 70 0" fill="none"/><path d="M150 62h62M152 72h58M154 82h54" stroke="#8a6232" fill="none"/><path d="M162 52l-4 38M182 52v38M202 52l4 38" stroke="#8a6232" fill="none"/></g></svg>`,
+spiegel:`<svg viewBox="0 0 240 100"><g stroke="${INK}" stroke-width="1.4"><circle cx="100" cy="44" r="34" fill="#b08a3c"/><circle cx="100" cy="44" r="27" fill="#dfe6e8"/><path d="M100 78l-6 20h12z" fill="#b08a3c"/><path d="M84 40q16-12 34-2" fill="none" stroke="#2f5aa8" stroke-width="3.2" stroke-linecap="round"/><path d="M80 30q6-10 16-12" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/><path d="M160 90L214 22" stroke="#5b3b1a" stroke-width="4" stroke-linecap="round"/></g><g fill="#b08a3c"><path d="M218 16l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g></svg>`,
+eule:`<svg viewBox="0 0 240 100"><g stroke="${INK}" stroke-width="1.4"><path d="M70 98V30q50-40 100 0v68" fill="#273a4a"/><path d="M120 6v92M70 54h100" stroke="#5b3b1a" stroke-width="3"/><path d="M62 98h116" stroke="#5b3b1a" stroke-width="5"/><path d="M90 30l4 8M150 30l-4 8" stroke="#e9c46a" stroke-width=".8" opacity=".6"/><ellipse cx="146" cy="78" rx="13" ry="16" fill="#9a7a52"/><circle cx="146" cy="58" r="10" fill="#9a7a52"/><path d="M137 51l-2-7 6 4M155 51l2-7-6 4" fill="#9a7a52"/><circle cx="142" cy="58" r="3.2" fill="#f1d78a"/><circle cx="150" cy="58" r="3.2" fill="#f1d78a"/><circle cx="142" cy="58" r="1.2" fill="#1a1006"/><circle cx="150" cy="58" r="1.2" fill="#1a1006"/><path d="M146 61l-2 3h4z" fill="#d9a441"/><path d="M140 74q6 4 12 0M141 80q5 3 10 0" fill="none" opacity=".6"/></g><g fill="#f1d78a"><circle cx="96" cy="18" r="1.4"/><circle cx="104" cy="40" r="1"/><circle cx="88" cy="70" r="1.2"/></g></svg>`
+};
+const bird=(dx,dy,d)=>`<g class="b" style="--dx:${dx}px;--dy:${dy}px;--d:${d}s"><path class="w" d="M-8 0Q-4-6 0 0Q4-6 8 0" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/></g>`;
+const cup=c=>`<g class="${c}"><path d="M84 46h32q0 26-16 26T84 46z" fill="#f4ecd8" stroke="${INK}" stroke-width="1.4"/><path d="M116 52q12 0 8 9t-10 5" fill="none" stroke="${INK}" stroke-width="1.4"/><path d="M90 54q10 5 20 0" fill="none" stroke="#5f7a8a" stroke-width="1.2"/></g>`;
+const STAGE={
+avis:`<path d="M24 84L74 44" stroke="#5b3b1a" stroke-width="4" stroke-linecap="round"/><path d="M76 42l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#e9c46a" class="tip"/><g transform="translate(76 42)">${bird(70,-30,0)}${bird(110,-8,.15)}${bird(52,-46,.3)}${bird(96,-44,.45)}${bird(124,-26,.6)}${bird(84,4,.75)}</g>`,
+duro:`<path d="M40 10h120" stroke="#5b3b1a" stroke-width="4" stroke-linecap="round"/><g class="tap"><path class="f1" d="M48 12h104q-4 20 2 40t-4 30H50q6-14-2-30t0-40z" fill="#8e2a1c" stroke="${INK}" stroke-width="1.4"/><path class="f2" d="M60 24h80M58 70h84" stroke="#e9c46a" stroke-width="2"/><path class="f3" d="M100 34l12 13-12 13-12-13z" fill="#e9c46a"/><g class="crack" fill="none" stroke="#3a3a36" stroke-width="1.2"><path d="M70 14l6 16-4 12 8 14M126 40l-8 12 6 10M90 70l10-8 12 10"/></g></g>`,
+engorgio:`<g class="pk"><ellipse cx="100" cy="66" rx="26" ry="20" fill="#d9792a" stroke="${INK}" stroke-width="1.4"/><ellipse cx="100" cy="66" rx="12" ry="20" fill="#e88c3a" stroke="${INK}" stroke-width="1.2"/><path d="M100 46q2-10 8-12" stroke="#4d6b3a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M104 44q10-8 18-2-8 6-18 2z" fill="#6b8a4a"/></g><path d="M20 86h160" stroke="#7a4f20" stroke-width="1.2"/>`,
+evanesco:`<ellipse cx="100" cy="76" rx="56" ry="9" fill="#f4ecd8" stroke="${INK}" stroke-width="1.4"/><ellipse class="ring" cx="100" cy="74" rx="17" ry="3.5" fill="none" stroke="#8a5222" stroke-width="2"/><g class="cup1">${cup('').replace('<g class="">','<g>')}</g>`,
+geminio:`<path d="M30 76h140" stroke="#7a4f20" stroke-width="1.2"/>${cup('c2')}${cup('c1')}`,
+orch:`<g class="fl" fill="none" stroke="#4d6b3a" stroke-width="2" stroke-linecap="round"><path class="st" pathLength="1" d="M100 56Q92 34 74 22"/><path class="st" pathLength="1" d="M100 56Q98 30 98 10" style="--d:.15s"/><path class="st" pathLength="1" d="M100 56Q110 32 128 18" style="--d:.3s"/><path class="st" pathLength="1" d="M100 56Q84 44 64 42" style="--d:.45s"/><path class="st" pathLength="1" d="M100 56Q118 46 140 42" style="--d:.6s"/></g>
+${[[74,22,'#c9425a',.7],[98,10,'#e9c46a',.85],[128,18,'#9a5ab0',1],[64,42,'#f08aa8',1.15],[140,42,'#e86a5a',1.3]].map(([x,y,c,d])=>`<g class="bl" style="--d:${d}s;transform-origin:${x}px ${y}px">${[0,72,144,216,288].map(a=>`<ellipse cx="${x}" cy="${y-5}" rx="3.6" ry="5.6" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="2.6" fill="#f6d36a"/></g>`).join('')}
+<path d="M86 88q-8-14 0-30h28q8 16 0 30z" fill="#5f7a8a" stroke="${INK}" stroke-width="1.4"/><path d="M90 66q10 4 20 0" stroke="#e8dcc0" opacity=".6" fill="none"/>`,
+reducio:`<rect x="128" y="22" width="56" height="58" fill="#6a7f5a" stroke="${INK}" stroke-width="1.2"/><path d="M128 36h56M128 50h56M128 64h56" stroke="#54684a" stroke-width=".8"/><path d="M148 51h16" stroke="#1d140a" stroke-width="3" stroke-linecap="round"/><g class="bt"><circle cx="66" cy="50" r="26" fill="#b5835a" stroke="${INK}" stroke-width="1.4"/><circle cx="66" cy="50" r="20" fill="none" stroke="${INK}" opacity=".4"/>${[[-6,-6],[6,-6],[-6,6],[6,6]].map(([a,b])=>`<circle cx="${66+a}" cy="${50+b}" r="2.6" fill="#3a2410"/>`).join('')}</g>`,
+repar:`<g class="btn"><circle cx="100" cy="56" r="18" fill="#2f4a3a" stroke="${INK}" stroke-width="1.4"/><circle cx="95" cy="56" r="2.2" fill="#e8dcc0"/><circle cx="105" cy="56" r="2.2" fill="#e8dcc0"/><g class="ant" fill="none" stroke="${INK}" stroke-width="1.2"><path d="M94 39q-6-12-14-14"/><path d="M106 39q6-12 14-14"/></g></g>
+<g class="bug"><g stroke="${INK}" stroke-width="1.3" fill="none"><path d="M88 52l-12-8M86 60l-14 0M88 68l-12 8M112 52l12-8M114 60l14 0M112 68l12 8"/><path d="M95 40q-6-12-14-14M105 40q6-12 14-14"/></g><ellipse cx="100" cy="62" rx="15" ry="19" fill="#2e5a44" stroke="${INK}" stroke-width="1.4"/><path d="M100 44v37" stroke="${INK}"/><circle cx="100" cy="42" r="7" fill="#1e2e24" stroke="${INK}" stroke-width="1.2"/><path d="M92 54q4-6 6 2" stroke="#9fd0a8" opacity=".7" fill="none"/></g>`,
+vera:`<g class="mouse"><path d="M136 70q30 4 34-12" fill="none" stroke="#c69a8a" stroke-width="2"/><ellipse cx="108" cy="66" rx="30" ry="16" fill="#e9e6df" stroke="${INK}" stroke-width="1.4"/><circle cx="82" cy="52" r="9" fill="#e9e6df" stroke="${INK}" stroke-width="1.2"/><circle cx="82" cy="52" r="4.5" fill="#e8b0a8"/><circle cx="84" cy="64" r="1.8" fill="#1a1006"/><path d="M76 66l-14-2M76 68l-14 3" stroke="${INK}" stroke-width=".7"/><circle cx="85" cy="51" r="3" fill="#5a4a3a" opacity=".55"/></g>
+<g class="gob"><path d="M80 18h40q0 32-20 34T80 18z" fill="#d6b65e" stroke="${INK}" stroke-width="1.4"/><path d="M86 24q14 6 28 0" fill="none" stroke="#fff3c4" opacity=".8"/><path d="M98 52h4v18h-4z" fill="#c9a24a" stroke="${INK}" stroke-width="1.2"/><ellipse cx="100" cy="74" rx="18" ry="5" fill="#c9a24a" stroke="${INK}" stroke-width="1.4"/></g>`
+};
+const REG=[['Animagus',[12]],['Augenbraue',[11]],['Austausch',[6]],['Avis',[13,9]],['Begabung',[3,12]],['Beschwörung',[9]],['Blumenstrauß',[9,14]],['Doppel',[9,14]],['Duro',[13,4]],['Engorgio',[13,6]],['Evanesco',[8,14]],['Fadenprobe',[4]],['Fehlverwandlung',[5,7]],['Gamps Gesetz',[10]],['Geminio',[14,9]],['Gestaltwechsel',[11,12]],['Käfer und Knopf',[5]],['Kelch',[5,15]],['Körperteile',[11]],['Magie, stablose',[11]],['Metamorphmagus',[12]],['Nadelöhr',[4]],['Nahrung',[10]],['Nichtsein',[8]],['Orchideous',[14,9]],['Original und Kopie',[9]],['Perlhuhn',[6]],['Reducio',[15,6]],['Reparifarge',[15,7]],['Rückverwandlung',[7]],['Schildkröte',[5]],['Streichholz',[4]],['Teilverwandlung',[6,11]],['Tierverwandlung',[5,6]],['Ungesprochenes Zaubern',[11]],['Unsichtbarkeit',[8]],['Vera Verto',[15]],['Verschwinden',[8,14]],['Vielsafttrank',[12]],['Zauberstab',[3,11]]];
+const FG=[['Avis bis Engorgio',0,3],['Evanesco bis Orchideous',3,6],['Reducio bis Vera Verto',6,9]];
+
+/* Seitenzahlen des Originals → Abschnitte dieses Buches */
+const orig=n=>n===2?'inhalt':n<=12?'kapitel-'+(n-2):n<=15?'formeln-'+(n-12):'register';
+const star='<svg viewBox="0 0 24 24"><path d="M12 0l2 10 10 2-10 2-2 10-2-10L0 12l10-2z" fill="currentColor"/></svg>';
+const ref=(to,bare)=>`<button class="ref" data-to="${to}">${bare?'':'S. '}<i data-pn="${to}">00</i></button>`;
+const spellRe=new RegExp('\\b('+SP.map(s=>s[0]).join('|')+')\\b','g');
+const deco=t=>t.replace(spellRe,'<button class="spl" data-spell="$1">$1</button>');
+const head=(k,t)=>({t:'x',h:`<div class="hd"><div class="kick">${k}</div><h2>${t}</h2><div class="orn">${star}</div></div>`});
+const toc=(rn,t,to)=>({t:'x',h:`<button class="toc" data-to="${to}">${rn?`<span class="rn">${rn}</span>`:''}<span>${t}</span><span class="d"></span><i data-pn="${to}">00</i></button>`});
+
+function sections(){
+  const S=[{id:'titel',solo:'title'}];
+  S.push({id:'inhalt',run:'Wegweiser',blocks:[head('Wegweiser','Inhalt'),{t:'x',h:'<p class="lead">Woran erkennt man eine gelungene Verwandlung? Bei einer Nadel hilft ein Faden. Bei einem Tier verlangt dieselbe Frage Geduld und ein wenig Kenntnis seiner Gewohnheiten. Dieses Buch beginnt bei den Dingen, die auf einen Schreibtisch passen.</p>'},
+    {t:'x',h:'<div class="lbl">Die zehn Kapitel</div>'},...CH.map((c,i)=>toc(R[i],c.toc,'kapitel-'+(i+1))),
+    {t:'x',h:'<div class="lbl">Formelverzeichnis</div>'},...FG.map((f,i)=>toc('',f[0],'formeln-'+(i+1))),{t:'x',h:'<div class="lbl">&nbsp;</div>'},toc('','Sachregister von A bis Z','register')]});
+  CH.forEach((c,i)=>{const b=[head('Kapitel '+R[i],c.t),{t:'x',h:`<p class="lead">${c.lead}</p>`}];
+    b.push({t:'x',h:c.img?'<div class="fig"><img src="schildkroete.webp" alt="Die Teekannen-Schildkröte vom Einband"></div>':`<div class="vig" aria-hidden="true">${ART[c.art]}</div>`});
+    c.sec.forEach((s,j)=>{b.push({t:'h3',h:`<h3>${s[0]}</h3>`});s[1].forEach((p,k)=>b.push({t:'p',txt:p,cls:j===0&&k===0?'drop':''}));
+      if(j===0)b.push({t:'x',h:`<div class="scrib ${i%2?'r':'l'}"><span>${c.tip[0]}</span> <i>– ${c.tip[1]}</i></div>`})});
+    b.push({t:'x',h:`<div class="note"><b>${c.note[0]}</b>${ref(orig(c.note[1]))}<p>${deco(c.note[2])}</p></div>`});
+    S.push({id:'kapitel-'+(i+1),run:SECT[c.s],blocks:b})});
+  FG.forEach((f,i)=>S.push({id:'formeln-'+(i+1),run:'Zauber und Wirkungen',blocks:[head('Formelverzeichnis',f[0]),
+    ...SP.slice(f[1],f[2]).map(s=>({t:'x',card:s[0],h:`<div class="card" data-card="${s[0]}" data-k="${s[3]}"><div class="stage"><svg viewBox="0 0 200 90" aria-hidden="true">${STAGE[s[3]]}</svg></div><h4>${s[0]}</h4><div class="kind">${s[1]}${ref(orig(s[2]))}</div><p>${s[4]}</p><button class="cast" data-spell="${s[0]}">Zauber sprechen</button><span class="cap">${s[5]}</span></div>`}))]}));
+  let L='';const rb=[head('Von A bis Z','Sachregister')];
+  REG.forEach(r=>{if(r[0][0]!==L){L=r[0][0];rb.push({t:'x',h:`<div class="rl">${L}</div>`,keep:1})}
+    rb.push({t:'x',h:`<div class="re"><span>${r[0]}</span><span>${[...new Set(r[1].map(orig))].map(to=>ref(to,1)).join(' · ')}</span></div>`})});
+  S.push({id:'register',run:'Von A bis Z',blocks:rb});
+  return S;
+}
+
+/* Satz: Inhalte auf Seiten fester Größe verteilen */
+const mbody=document.getElementById('mbody');
+const frag=h=>{const t=document.createElement('template');t.innerHTML=h;return t.content.firstElementChild};
+function paginate(S){
+  const pages=[],start={},cardAt={};let cur=null;
+  const fits=()=>mbody.scrollHeight<=mbody.clientHeight+1;
+  const flush=()=>{if(cur)cur.html=mbody.innerHTML};
+  const np=sec=>{flush();cur={sec:sec.id,run:sec.run,html:''};pages.push(cur);mbody.innerHTML=''};
+  for(const sec of S){
+    if(sec.solo){flush();cur=null;pages.push({sec:sec.id,solo:sec.solo});start[sec.id]=pages.length-1;continue}
+    np(sec);start[sec.id]=pages.length-1;
+    sec.blocks.forEach((b,bi)=>{
+      if(b.t==='p'){
+        let words=b.txt.split(' '),cls=b.cls,guard=0;
+        while(words.length&&guard++<40){
+          const p=document.createElement('p');p.className=cls;mbody.appendChild(p);
+          p.innerHTML=deco(words.join(' '));if(fits())break;
+          let lo=0,hi=words.length;
+          while(lo<hi){const mid=(lo+hi+1)>>1;p.innerHTML=deco(words.slice(0,mid).join(' '));if(fits())lo=mid;else hi=mid-1}
+          const alone=mbody.children.length===1;
+          if(lo<7&&!alone){p.remove();np(sec);continue}
+          lo=Math.max(lo,1);p.innerHTML=deco(words.slice(0,lo).join(' '));p.classList.add('split');
+          words=words.slice(lo);cls=(cls.replace('drop','')+' cont').trim();np(sec);
+        }
+        return;
+      }
+      const el=frag(b.h);mbody.appendChild(el);
+      if(b.t==='h3'||b.keep){const pr=frag('<p class="probe">x<br>x</p>');mbody.appendChild(pr);const ok=fits();pr.remove();
+        if(!ok&&mbody.children.length>1){el.remove();np(sec);mbody.appendChild(el)}return}
+      if(!fits()&&mbody.children.length>1){el.remove();np(sec);mbody.appendChild(el)}
+      if(b.card)cardAt[b.card]=pages.length-1;
+    });
+  }
+  flush();
+  return {pages,start,cardAt};
+}
+
+/* angesengte Ecken: gezackter Umriss + verkohlter Rand */
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+function burn(corner,big){
+  const rx=big?11+rnd()*5:6+rnd()*4,ry=rx*(0.62+rnd()*.2),pts=[],n=34;
+  const cx=corner.includes('l')?0:100,cy=corner.includes('t')?0:100,sx=cx?-1:1,sy=cy?-1:1;
+  for(let i=0;i<=n;i++){const a=i/n*Math.PI/2,j=1+(rnd()-.5)*.14+Math.sin(i*.9+rx)*.03;pts.push([cx+sx*Math.cos(a)*rx*j,cy+sy*Math.sin(a)*ry*j])}
+  const C={tl:[0,0],tr:[100,0],br:[100,100],bl:[0,100]},order=['tl','tr','br','bl'],poly=[];
+  order.forEach(k=>{if(k===corner)(k==='tl'||k==='br'?pts.slice().reverse():pts).forEach(p=>poly.push(p));else poly.push(C[k])});
+  const pos=(cx?'100%':'0%')+' '+(cy?'100%':'0%');
+  return{clip:'polygon('+poly.map(p=>p[0].toFixed(2)+'% '+p[1].toFixed(2)+'%').join(',')+')',
+    bg:`radial-gradient(ellipse ${(rx*1.32).toFixed(1)}% ${(ry*1.32).toFixed(1)}% at ${pos},#0b0400 0 76%,#2e1503 80%,rgba(105,52,10,.6) 87%,rgba(140,80,20,.18) 94%,transparent 100%)`};
+}
+
+function paperStyle(i,land){
+  seed=i*7919+104729;rnd();rnd();rnd();const L=i%2===1;
+  const gut=L?'to left':'to right',out=L?'to right':'to left';
+  let s=`--sx:${(15+rnd()*70).toFixed(0)}%;--sy:${(20+rnd()*65).toFixed(0)}%;--tx:${(rnd()*100).toFixed(0)}%;--ty:${(rnd()*100).toFixed(0)}%;--gdir:${gut};--odir:${out};--fx1:${(rnd()*100).toFixed(0)}%;--fy1:${(rnd()*100).toFixed(0)}%;--fx2:${(rnd()*100).toFixed(0)}%;--fy2:${(rnd()*100).toFixed(0)}%;`;
+  if(rnd()<.22){const rr=(9+rnd()*7).toFixed(0);s+=`--ring:radial-gradient(circle ${rr}em at ${(20+rnd()*60).toFixed(0)}% ${(20+rnd()*60).toFixed(0)}%,transparent 88%,rgba(120,68,18,.28) 91%,rgba(120,68,18,.12) 95%,transparent 98%);`.replace(rr+'em',rr*0.6+'em')}
+  if(rnd()<.5){const c=(rnd()<.55?'t':'b')+(L?'l':'r');const b=burn(c,c[0]==='b'&&rnd()<.5);s+=`clip-path:${b.clip};--burnbg:${b.bg};`}
+  return s;
+}
+
+/* Buch bauen */
+const host=document.getElementById('host');let pf=null,M=null,dims=null,total=0,land=true;
+function measure(){
+  const aw=innerWidth-(innerWidth>=1000?284:0)-24,ah=innerHeight-52-52-18;
+  land=innerWidth>=760&&aw/ah>1.15;
+  let h,w;
+  if(land){h=Math.min(ah,aw/(2*.7),900);w=Math.round(h*.7)}else{w=Math.round(Math.min(aw,ah*.72));h=Math.min(ah,w/.55,900)}
+  h=Math.round(h);
+  return{w,h,fs:Math.max(11,Math.min(17.5,h*.0235))};
+}
+function pageHTML(p,i,n){
+  if(p.solo==='title')return `<div class="pg"><div class="sheet paper tp" style="${paperStyle(i)}"><small>Bibliothek von Hogwarts</small><h1>Handbuch der <b>Verwandlung</b></h1><em>Von der ersten Nadel bis zur menschlichen Gestalt</em><div class="fig"><img src="schildkroete.webp" alt="Eine Schildkröte mit einer geblümten Porzellan-Teekanne als Panzer"></div><p>Grundlagen und Lehrstücke<br><i>mit einem Verzeichnis von neun Zauberformeln</i></p></div></div>`;
+  if(p.solo==='blank')return `<div class="pg"><div class="sheet paper blank" style="${paperStyle(i)}">${'<div class="orn">'+star+'</div>'}</div></div>`;
+  return `<div class="pg"><div class="sheet paper" style="${paperStyle(i)}"><div class="run">${p.run}</div><div class="body">${p.html}</div><div class="foot">${n}</div></div></div>`;
+}
+const corners='<svg class="cn" style="top:7%;left:7%" viewBox="0 0 24 24"><path d="M12 0l2 10 10 2-10 2-2 10-2-10L0 12l10-2z" fill="currentColor"/></svg><svg class="cn" style="top:7%;right:7%" viewBox="0 0 24 24"><path d="M12 0l2 10 10 2-10 2-2 10-2-10L0 12l10-2z" fill="currentColor"/></svg><svg class="cn" style="bottom:7%;left:7%" viewBox="0 0 24 24"><path d="M12 0l2 10 10 2-10 2-2 10-2-10L0 12l10-2z" fill="currentColor"/></svg>';
+function build(startAt){
+  dims=measure();
+  document.documentElement.style.setProperty('--fs',dims.fs+'px');
+  const ms=document.querySelector('#measure .sheet');ms.style.width=dims.w+'px';ms.style.height=dims.h+'px';
+  M=paginate(sections());
+  const paper=M.pages.slice();if(paper.length%2)paper.push({solo:'blank'});
+  total=paper.length+4;
+  seed=3;const cb=burn('br',true),bb=burn('bl',false);
+  let html=`<div class="pg" data-density="hard"><div class="sheet leather" style="clip-path:${cb.clip};--burnbg:${cb.bg}"><div class="frame"></div>${corners}<small>Bibliothek von Hogwarts</small><h1 class="gilt">Handbuch der <b>Verwandlung</b></h1><em>Von der ersten Nadel bis zur menschlichen Gestalt</em><div class="medal"><img src="schildkroete.webp" alt="Teekannen-Schildkröte"></div><div class="sub">Grundlagen und Lehrstücke<br><i>mit einem Verzeichnis von neun Zauberformeln</i></div><div class="hint">Zum Öffnen umblättern</div></div></div>`
+   +`<div class="pg" data-density="hard"><div class="sheet marble"><div class="plate"><span>Ex Libris</span><i>Bibliothek von Hogwarts</i><span>Handbuch der Verwandlung</span></div></div></div>`
+   +paper.map((p,i)=>pageHTML(p,i+2,i+1)).join('')
+   +`<div class="pg" data-density="hard"><div class="sheet marble"></div></div>`
+   +`<div class="pg" data-density="hard"><div class="sheet leather" style="clip-path:${bb.clip};--burnbg:${bb.bg}"><div class="frame"></div><div class="gilt" style="font-size:3em">${star}</div></div></div>`;
+  if(pf){try{pf.destroy()}catch(e){}}
+  host.innerHTML='';const el=document.createElement('div');host.appendChild(el);el.innerHTML=html;
+  const num=id=>M.start[id]+1;
+  el.querySelectorAll('[data-pn]').forEach(e=>e.textContent=num(e.dataset.pn));
+  host.style.width=(land?dims.w*2:dims.w)+'px';host.style.setProperty('--w',dims.w+'px');
+  host.hidden=false;document.getElementById('loading').hidden=true;
+  const slow=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  pf=new St.PageFlip(el,{width:dims.w,height:dims.h,size:'fixed',minWidth:dims.w,maxWidth:dims.w,minHeight:dims.h,maxHeight:dims.h,showCover:true,usePortrait:true,autoSize:true,maxShadowOpacity:.65,flippingTime:slow?250:950,mobileScrollSupport:false,startPage:Math.min(startAt||0,total-1),showPageCorners:true});
+  pf.loadFromHTML(el.querySelectorAll('.pg'));
+  pf.on('flip',e=>update(e.data));
+  pf.on('changeState',e=>{if(e.data!=='read'){const i=pf.getCurrentPageIndex();if(i===0)host.classList.remove('shiftL');if(i>=total-1)host.classList.remove('shiftR')}else update(pf.getCurrentPageIndex())});
+  pf.on('changeOrientation',()=>update(pf.getCurrentPageIndex()));
+  update(pf.getCurrentPageIndex());
+}
+const idxOf=id=>id==='einband'?0:id==='titel'?2:M.start[id]+2;
+const secAt=i=>{const p=M.pages[i-2];return p?p.sec:null};
+function update(i){
+  const portrait=pf.getOrientation&&pf.getOrientation()==='portrait';
+  host.classList.toggle('shiftL',!portrait&&i===0);host.classList.toggle('shiftR',!portrait&&i>=total-1);
+  let t;if(i===0)t='Einband';else if(i>=total-1)t='Rückseite';else if(i===1||(i===total-2&&!portrait))t='Vorsatz';
+  else{let a=i,b=null;if(!portrait){a=i%2?i:i-1;b=a+1}const nm=x=>x>=2&&x<total-2?x-1:null;const A=nm(a),B=b!=null?nm(b):null;
+    t=A&&B?`Seite ${A}–${B}`:A?`Seite ${A}`:B?`Seite ${B}`:'Vorsatz'}
+  const sec=secAt(i)||secAt(i+1)||'';
+  const tag=sec.startsWith('kapitel')?'Kapitel '+R[+sec.split('-')[1]-1]:sec.startsWith('formeln')?'Formelverzeichnis':sec==='register'?'Sachregister':sec==='inhalt'?'Inhalt':'Ecke ziehen oder auf eine Seite klicken';
+  let saved=0;try{saved=+localStorage.getItem('hdv-last')||0;if(i>0)localStorage.setItem('hdv-last',i)}catch(e){}
+  document.getElementById('ind').innerHTML=i===0&&saved>2&&saved<total?`${t}<br><button class="resume" data-act="resume" data-i="${saved}">Weiterlesen auf Seite ${saved-1}</button>`:`${t}<small>${tag}</small>`;
+  const vis=[i,portrait?i:(i%2?i+1:i-1)].map(secAt);
+  document.querySelectorAll('#sideNav .si').forEach(b=>{const t=b.dataset.to,g=b.dataset.spellgo;let on=false;
+    if(g){const ci=M.cardAt[g]+2;on=ci===i||(!portrait&&ci===(i%2?i+1:i-1))}else if(t==='einband')on=i===0;else on=vis.includes(t);b.setAttribute('aria-current',on)});
+  try{if(sec)history.replaceState(null,'','#'+sec);else history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+}
+function go(id){if(!pf)return;const t=idxOf(id);if(t==null||isNaN(t))return;burst(innerWidth/2,innerHeight/2,24,'gold');t===pf.getCurrentPageIndex()?0:pf.flip(t,'top')}
+
+document.addEventListener('click',e=>{
+  const s=e.target.closest('[data-spell]'),to=e.target.closest('[data-to]'),act=e.target.closest('[data-act]');
+  if(s){e.stopPropagation();cast(s.dataset.spell,s);return}
+  if(to){go(to.dataset.to);return}
+  if(act&&pf){const a=act.dataset.act;if(a==='resume'){flipTo(+act.dataset.i);return}a==='next'?pf.flipNext('bottom'):pf.flipPrev('bottom')}
+},true);
+document.addEventListener('keydown',e=>{if(!pf)return;if(e.key==='ArrowRight')pf.flipNext('bottom');if(e.key==='ArrowLeft')pf.flipPrev('bottom')});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const d=measure();if(dims&&Math.abs(d.w-dims.w)<6&&Math.abs(d.h-dims.h)<6)return;
+  const i=pf?pf.getCurrentPageIndex():0,sec=secAt(i);build(i<2?i:i>=total-2?9999:(sec?idxOf(sec):i))},300)});
+
+/* Zauberwirkungen: die Bühne über jeder Formel verwandelt sich wirklich */
+function cast(name,el){
+  const s=SP.find(x=>x[0]===name);if(!s)return;
+  const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  const card=el.closest('.card');
+  if(!card){burst(x,y,36,'gold');setTimeout(()=>flipTo(M.cardAt[name]+2),200);return}
+  const on=!card.classList.contains('on');card.classList.toggle('on',on);
+  const btn=card.querySelector('.cast');btn.textContent=on?'Zurückverwandeln':'Zauber sprechen';btn.classList.toggle('undo',on);
+  const st=card.querySelector('.stage').getBoundingClientRect(),sx=st.left+st.width/2,sy=st.top+st.height/2;
+  if(!on){burst(sx,sy,18,'gold');return}
+  const k=s[3];
+  ({avis:()=>{burst(st.left+st.width*.38,st.top+st.height*.45,24,'gold');setTimeout(()=>birds(sx,sy),500)},
+    orch:()=>setTimeout(()=>burst(sx,st.top+st.height*.3,60,'petal'),900),
+    evanesco:()=>burst(sx,sy,50,'smoke'),duro:()=>setTimeout(()=>burst(sx,sy,40,'stone'),400),
+    repar:()=>burst(sx,sy,46,'gold'),vera:()=>burst(sx,sy,40,'gold')}[k]||(()=>burst(sx,sy,36,'gold')))();
+}
+function flipTo(i){if(pf&&i>=0)pf.flip(i,'top')}
+
+
+/* Wegweiser links */
+const sideNav=document.getElementById('sideNav'),side=document.getElementById('side'),veil=document.getElementById('veil'),sideBtn=document.getElementById('sideBtn');
+sideNav.innerHTML=`<div class="sg">Das Buch</div><button class="si" data-to="einband"><span class="rn"></span>Einband</button><button class="si" data-to="inhalt"><span class="rn"></span>Inhalt</button>`
+ +`<div class="sg">Kapitel</div>`+CH.map((c,i)=>`<button class="si" data-to="kapitel-${i+1}"><span class="rn">${R[i]}</span><span>${c.toc}</span></button>`).join('')
+ +`<div class="sg">Zauberformeln</div><div class="sgrid">`+SP.map(s=>`<button class="si" data-spellgo="${s[0]}">${star}<span>${s[0]}</span></button>`).join('')+'</div>'
+ +`<div class="sg">Anhang</div><button class="si" data-to="register"><span class="rn"></span>Sachregister</button>`;
+const drawer=o=>{side.classList.toggle('open',o);veil.classList.toggle('show',o);sideBtn.setAttribute('aria-expanded',o)};
+sideBtn.addEventListener('click',()=>drawer(!side.classList.contains('open')));veil.addEventListener('click',()=>drawer(false));
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-spellgo]');
+  if(g){e.stopPropagation();drawer(false);const r=g.getBoundingClientRect();burst(r.right,r.top+r.height/2,20,'gold');flipTo(M.cardAt[g.dataset.spellgo]+2);return}
+  if(e.target.closest('#sideNav [data-to]'))drawer(false);
+},true);
+
+/* Funken, Staub und Zauberstab-Spur */
+const cv=document.getElementById('fx'),cx=cv.getContext('2d');let W,H,parts=[],motes=[];const dp=()=>devicePixelRatio||1;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function size(){W=cv.width=innerWidth*dp();H=cv.height=innerHeight*dp()}size();addEventListener('resize',size);
+for(let i=0;i<45;i++)motes.push({x:Math.random(),y:Math.random(),r:Math.random()*1.5+.4,v:Math.random()*.0002+.00006,p:Math.random()*6});
+const COL={gold:['#f1d78a','#ffe9a8','#c9a24a','#fff'],petal:['#f4a6c1','#fff0f5','#e86a92','#ffd36e','#b7e4a6'],smoke:['#cfc7b6','#a9a091','#e9e2d2'],stone:['#8d8a83','#b5b1a7','#6d6a64']};
+function burst(x,y,n,t){if(still)return;const c=COL[t],k=dp();for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=Math.random()*(t==='smoke'?1.5:4)+1;
+  parts.push({x:x*k,y:y*k,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-(t==='petal'?2:0),l:1,d:t==='smoke'?.012:.018+Math.random()*.012,s:t==='smoke'?8+Math.random()*10:t==='petal'?5+Math.random()*4:2+Math.random()*2.5,c:c[i%c.length],t,rot:Math.random()*6})}}
+function birds(x,y){if(still)return;const k=dp();for(let i=0;i<9;i++)parts.push({x:x*k,y:y*k,vx:(Math.random()*2+2)*(Math.random()<.5?-1:1),vy:-Math.random()*3-2,l:1,d:.006,s:9+Math.random()*5,c:['#f6e7b0','#e7c46a','#fff'][i%3],t:'bird',rot:Math.random()*6});burst(x,y,20,'gold')}
+let last=0;addEventListener('pointermove',e=>{if(still||e.pointerType!=='mouse')return;const t=performance.now();if(t-last<30)return;last=t;const k=dp();
+  parts.push({x:e.clientX*k,y:e.clientY*k,vx:(Math.random()-.5)*.6,vy:Math.random()*.8+.2,l:1,d:.03,s:1.5+Math.random()*1.6,c:COL.gold[Math.floor(Math.random()*4)],t:'gold',rot:0})});
+function starP(r){cx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=i%2?r*.35:r;cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}cx.closePath();cx.fill()}
+function loop(t){cx.clearRect(0,0,W,H);const k=dp();
+  for(const m of motes){m.y-=m.v;if(m.y<-.02){m.y=1.02;m.x=Math.random()}cx.globalAlpha=.2+.3*Math.sin(t/900+m.p);cx.fillStyle='#f1d78a';cx.beginPath();cx.arc((m.x+Math.sin(t/4000+m.p)*.01)*W,m.y*H,m.r*k,0,7);cx.fill()}
+  parts=parts.filter(p=>p.l>0);
+  for(const p of parts){p.x+=p.vx*k;p.y+=p.vy*k;p.l-=p.d;p.rot+=.1;
+    if(p.t==='gold'||p.t==='stone'){p.vy+=.05;p.vx*=.98}else if(p.t==='petal'){p.vy+=.06;p.vx*=.97}else if(p.t==='smoke'){p.vy-=.02;p.s+=.3}else if(p.t==='bird'){p.vy-=.01}
+    cx.save();cx.globalAlpha=Math.max(0,p.l)*(p.t==='smoke'?.35:1);cx.fillStyle=p.c;cx.translate(p.x,p.y);
+    if(p.t==='bird'){cx.strokeStyle=p.c;cx.lineWidth=2*k;const f=Math.sin(t/70+p.rot)*.6*p.s*k;cx.beginPath();cx.moveTo(-p.s*k,-f);cx.quadraticCurveTo(-p.s*k/2,0,0,0);cx.quadraticCurveTo(p.s*k/2,0,p.s*k,-f);cx.stroke()}
+    else if(p.t==='petal'){cx.rotate(p.rot);cx.beginPath();cx.ellipse(0,0,p.s*k,p.s*k*.5,0,0,7);cx.fill()}
+    else if(p.t==='smoke'){cx.beginPath();cx.arc(0,0,p.s*k,0,7);cx.fill()}
+    else{cx.shadowColor=p.c;cx.shadowBlur=8*k;cx.rotate(p.rot);starP(p.s*k*1.4)}
+    cx.restore()}
+  cx.globalAlpha=1;requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* Start, sobald die Schriften geladen sind (sonst stimmt der Seitenumbruch nicht) */
+const ready=document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2500))]):Promise.resolve();
+const startHash=location.hash.slice(1);
+ready.then(()=>{
+  if(typeof St==='undefined'){document.getElementById('loading').textContent='Das Buch konnte nicht geöffnet werden.';return}
+  build(0);
+  const h=startHash;if(h&&(M.start[h]!=null))setTimeout(()=>pf.turnToPage(idxOf(h)),50),setTimeout(()=>update(pf.getCurrentPageIndex()),80);
+});
+}
+</script>
+</body>
+</html>
